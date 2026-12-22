@@ -1497,8 +1497,8 @@
         <div class="card-container destaque-apostila">
             <img src="capa-apostila-personalizada.jpg" alt="Apostilas em PDF para concurso público" class="card-thumb" onclick="openModal(this.src)">
             <div class="card-info">
-                <h3>Apostilas para Concurso Público</h3>
-                <p>Material de estudo <strong>em PDF</strong>, personalizado para <strong>concurso público</strong> e feito sob medida para a sua banca: macetes, o que mais cai, pegadinhas e exercícios de fixação. <strong>R$ 15,00 por disciplina</strong>.</p>
+                <h3>Apostilas e Quizzes para Concurso Público</h3>
+                <p>Material de estudo <strong>em PDF</strong>, personalizado para <strong>concurso público</strong> e feito sob medida para a sua banca: macetes, o que mais cai, pegadinhas e exercícios de fixação. Também crio <strong>quiz de cada disciplina</strong> para você treinar! <strong>R$ 15,00 por disciplina</strong> — você escolhe apostila ou quiz ao montar o pedido.</p>
                 <div class="card-buttons">
                     <button type="button" class="card-btn apostila" onclick="abrirApostila()">
                         <i class="fa-solid fa-file-pen"></i> Montar meu pedido
@@ -1596,8 +1596,8 @@
     <div id="apostilaModal" class="form-modal">
         <div class="about-content-box">
             <button class="close-modal-btn" onclick="fecharApostila()">&times;</button>
-            <h2><i class="fa-solid fa-file-pen"></i> Pedido de Apostila para Concurso</h2>
-            <p style="font-size:0.88rem;">Apostilas de estudo <strong>em PDF</strong> para <strong>concurso público</strong>, feitas sob medida para a sua banca, com macetes, o que mais cai, pegadinhas e exercícios de fixação. <strong>R$ 15,00 por disciplina.</strong></p>
+            <h2><i class="fa-solid fa-file-pen"></i> Pedido de Apostila ou Quiz para Concurso</h2>
+            <p style="font-size:0.88rem;"><strong>Apostilas em PDF</strong> e <strong>quizzes</strong> para <strong>concurso público</strong>, feitos sob medida para a sua banca, com macetes, o que mais cai, pegadinhas e exercícios de fixação. <strong>R$ 15,00 por disciplina</strong> — para cada disciplina, escolha se quer <strong>apostila</strong> ou <strong>quiz</strong>.</p>
 
             <div class="form-field">
                 <label for="apNome">Nome completo *</label>
@@ -1616,9 +1616,13 @@
                 <input type="text" id="apCargo" placeholder="Ex.: Técnico Judiciário">
             </div>
             <div class="form-field">
-                <label for="apDisc">Disciplinas * <span style="color:#94a3b8;font-weight:400;">(adicione uma por vez)</span></label>
+                <label for="apDisc">Disciplinas * <span style="color:#94a3b8;font-weight:400;">(escolha apostila ou quiz e adicione uma por vez)</span></label>
                 <div class="disc-add">
                     <input type="text" id="apDisc" placeholder="Ex.: Português" onkeydown="if(event.key==='Enter'){event.preventDefault();addDisciplina();}">
+                    <select id="apTipo" aria-label="Tipo de material" style="background:rgba(15,23,42,0.85); color:#e2e8f0; border:1px solid #334155; border-radius:8px; padding:6px 8px; font-size:0.9rem;">
+                        <option value="Apostila">📘 Apostila (PDF)</option>
+                        <option value="Quiz">📝 Quiz</option>
+                    </select>
                     <button type="button" onclick="addDisciplina()">+ Add</button>
                 </div>
                 <div class="disc-chips" id="apChips"></div>
@@ -1767,9 +1771,10 @@
         }
         function addDisciplina() {
             const inp = document.getElementById('apDisc');
+            const tipoSel = document.getElementById('apTipo');
             const val = inp.value.trim();
             if (!val) return;
-            apDisciplinas.push(val);
+            apDisciplinas.push({ nome: val, tipo: tipoSel ? tipoSel.value : 'Apostila' });
             inp.value = '';
             inp.focus();
             renderDisciplinas();
@@ -1784,7 +1789,8 @@
             apDisciplinas.forEach((d, i) => {
                 const chip = document.createElement('span');
                 chip.className = 'disc-chip';
-                chip.innerHTML = `${d} <button type="button" title="Remover" onclick="removeDisciplina(${i})">&times;</button>`;
+                const icon = d.tipo === 'Quiz' ? '📝' : '📘';
+                chip.innerHTML = `${d.nome} <small style="opacity:.75;">· ${icon} ${d.tipo}</small> <button type="button" title="Remover" onclick="removeDisciplina(${i})">&times;</button>`;
                 box.appendChild(chip);
             });
             const total = document.getElementById('apTotal');
@@ -1792,7 +1798,7 @@
                 total.innerHTML = 'Adicione as disciplinas para ver o total';
             } else {
                 const valor = apDisciplinas.length * PRECO_DISCIPLINA;
-                total.innerHTML = `${apDisciplinas.length} disciplina(s) × R$ ${PRECO_DISCIPLINA},00 = <b>R$ ${valor},00</b>`;
+                total.innerHTML = `${apDisciplinas.length} item(ns) × R$ ${PRECO_DISCIPLINA},00 = <b>R$ ${valor},00</b>`;
             }
         }
         function enviarApostila() {
@@ -1808,14 +1814,14 @@
             }
             erro.style.display = 'none';
             const total = apDisciplinas.length * PRECO_DISCIPLINA;
-            let msg = 'Olá, Fran! Quero encomendar apostilas para concurso público 📘\n\n';
+            let msg = 'Olá, Fran! Quero encomendar material para concurso público 📘\n\n';
             msg += 'Nome: ' + nome + '\n';
             msg += 'WhatsApp: ' + fone + '\n';
             msg += 'Banca: ' + banca + '\n';
             msg += 'Cargo pretendido: ' + cargo + '\n\n';
-            msg += 'Disciplinas (R$ ' + PRECO_DISCIPLINA + ',00 cada):\n';
-            apDisciplinas.forEach((d) => { msg += '- ' + d + '\n'; });
-            msg += '\nTotal: ' + apDisciplinas.length + ' disciplina(s) = R$ ' + total + ',00';
+            msg += 'Itens (R$ ' + PRECO_DISCIPLINA + ',00 cada):\n';
+            apDisciplinas.forEach((d) => { msg += '- ' + d.nome + ' (' + d.tipo + ')\n'; });
+            msg += '\nTotal: ' + apDisciplinas.length + ' item(ns) = R$ ' + total + ',00';
             if (obs) msg += '\n\nObservações: ' + obs;
             const url = 'https://wa.me/' + WHATS_APOSTILAS + '?text=' + encodeURIComponent(msg);
             window.open(url, '_blank');
