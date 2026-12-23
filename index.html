@@ -1033,12 +1033,23 @@
             /* Conteúdo à direita */
             .content { text-align: left; }
             .ads-section { margin-bottom: 4px; }
-            /* Duas colunas alinhadas: começam na mesma linha */
-            .mid-cols {
+            /* Ideia 1: seções em faixas de largura total, cada uma com grade interna alinhada */
+            .sec-sistemas, .sec-conteudo, .sec-afiliados {
                 display: grid;
-                grid-template-columns: 1fr 1fr;
-                column-gap: 20px;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 20px;
                 align-items: start;
+            }
+            .sec-sistemas > .section-title,
+            .sec-conteudo > .section-title,
+            .sec-afiliados > .section-title,
+            .sec-afiliados > .compra-dicas {
+                grid-column: 1 / -1;
+            }
+            .sec-sistemas > .card-container,
+            .sec-conteudo > .card-container,
+            .sec-afiliados > .card-container {
+                margin: 0;
             }
             /* Serviços em 2 colunas: Apostilas+Auxílio | Design+Suporte */
             .sec-servicos .servicos-grid {
@@ -1080,8 +1091,8 @@
             }
             .sec-livros > .section-title { grid-column: 1 / -1; }
 
-            /* Conteúdo & Jogos: cards empilhados nesta coluna do mosaico */
-            .sec-conteudo .card-container { margin-bottom: 20px; }
+            /* Conteúdo & Jogos: espaçamento controlado pelo gap da grade */
+            .sec-conteudo > .card-container { margin-bottom: 0; }
 
             .section-title { margin-top: 30px; scroll-margin-top: 24px; }
             .sec { scroll-margin-top: 24px; }
@@ -1337,9 +1348,7 @@
 
         </section>
 
-        <!-- ===== Colunas: esquerda (Sistemas + Conteúdo) | direita (Lojas Parceiras) ===== -->
-        <div class="mid-cols">
-        <div class="mid-col">
+        <!-- ===== Ideia 1: seções em faixas de largura total ===== -->
 
         <!-- Seção: Sistemas & Ferramentas -->
         <section class="sec sec-sistemas" id="sistemas">
@@ -1392,16 +1401,6 @@
         </div>
 
         </section>
-
-        <!-- Seção: Meus Favoritos (movida para a coluna esquerda, abaixo dos Jogos) -->
-        <section class="sec sec-vitrine" id="vitrine" style="display: none; margin-top: 52px;">
-            <div class="section-title">Meus Favoritos</div>
-            <p style="color:#94a3b8; font-size:0.85rem; margin:-6px 0 16px;">Produtos que eu recomendo nas minhas lojas parceiras. Comprando pelos meus links você me ajuda! 💛</p>
-            <div class="vitrine-grid" id="vitrineGrid"></div>
-        </section>
-
-        </div><!-- fim coluna esquerda -->
-        <div class="mid-col">
 
         <!-- Seção: Minhas Lojas Parceiras (afiliados) -->
         <section class="sec sec-afiliados" id="afiliados">
@@ -1484,8 +1483,12 @@
 
         </section>
 
-        </div><!-- fim coluna direita -->
-        </div><!-- fim mid-cols -->
+        <!-- Seção: Meus Favoritos (faixa de largura total) -->
+        <section class="sec sec-vitrine" id="vitrine" style="display: none;">
+            <div class="section-title">Meus Favoritos</div>
+            <p style="color:#94a3b8; font-size:0.85rem; margin:-6px 0 16px;">Produtos que eu recomendo nas minhas lojas parceiras. Comprando pelos meus links você me ajuda! 💛</p>
+            <div class="vitrine-grid" id="vitrineGrid"></div>
+        </section>
 
 
         <!-- Seção: Serviços & Suporte (largura total, 2 colunas) -->
