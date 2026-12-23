@@ -213,6 +213,7 @@
             <button type="button" class="aba ativa" data-aba="painelAnuncios"><i class="fa-solid fa-bullhorn"></i> Anúncios</button>
             <button type="button" class="aba" data-aba="painelVideos"><i class="fa-brands fa-youtube"></i> Vídeos</button>
             <button type="button" class="aba" data-aba="painelProdutos"><i class="fa-solid fa-store"></i> Vitrine</button>
+            <button type="button" class="aba" data-aba="painelConcursos"><i class="fa-solid fa-graduation-cap"></i> Concursos</button>
         </div>
 
         <div id="painelAnuncios">
@@ -324,6 +325,42 @@
                 <div id="listaProdutos"><p class="vazio">Carregando...</p></div>
             </div>
         </div>
+        <!-- ===== CONCURSOS ABERTOS ===== -->
+        <div id="painelConcursos" class="hidden">
+            <div class="box">
+                <h2>Novo concurso aberto</h2>
+                <form id="formConcurso">
+                    <label for="ccOrgao">Órgão / Concurso *</label>
+                    <input type="text" id="ccOrgao" required maxlength="120" placeholder="Ex.: Prefeitura de Santiago-RS">
+
+                    <label for="ccVagas">Vagas (opcional)</label>
+                    <input type="text" id="ccVagas" maxlength="60" placeholder="Ex.: 25 vagas + cadastro reserva">
+
+                    <label for="ccEscolaridade">Escolaridade (opcional)</label>
+                    <input type="text" id="ccEscolaridade" maxlength="60" placeholder="Ex.: Médio e Superior">
+
+                    <label for="ccBanca">Banca (opcional)</label>
+                    <input type="text" id="ccBanca" maxlength="60" placeholder="Ex.: FUNDATEC">
+
+                    <label for="ccPrazo">Inscrições até (opcional)</label>
+                    <input type="text" id="ccPrazo" maxlength="40" placeholder="Ex.: 15/01/2026">
+
+                    <label for="ccLink">Link do edital oficial *</label>
+                    <input type="url" id="ccLink" required placeholder="https://...">
+
+                    <label for="ccOrdem">Ordem de exibição (menor aparece primeiro)</label>
+                    <input type="number" id="ccOrdem" value="0">
+
+                    <button type="submit" class="btn" id="btnConcurso"><i class="fa-solid fa-plus"></i> Publicar concurso</button>
+                    <div id="msgConcurso" class="msg"></div>
+                </form>
+            </div>
+
+            <div class="box">
+                <h2>Concursos cadastrados</h2>
+                <div id="listaConcursos"><p class="vazio">Carregando...</p></div>
+            </div>
+        </div>
     </section>
 
     <!-- ========== SEM PERMISSÃO ========== -->
@@ -402,6 +439,7 @@
         carregarAnuncios();
         carregarVideos();
         carregarProdutos();
+        carregarConcursos();
     }
 
     sb.auth.getSession().then(({ data }) => atualizarTela(data.session));
@@ -895,11 +933,186 @@
         return item;
     }
 
+    // ================= CONCURSOS ABERTOS =================
+    $('formConcurso').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = $('msgConcurso');
+        const orgao = $('ccOrgao').value.trim();
+        const link = $('ccLink').value.trim();
+        if (!orgao) return mostrarMsg(msg, 'Digite o órgão / nome do concurso.', 'erro');
+        if (!/^https:\/\//i.test(link)) return mostrarMsg(msg, 'O link do edital precisa começar com https://', 'erro');
+
+        $('btnConcurso').disabled = true;
+        mostrarMsg(msg, 'Salvando...');
+
+        const { error } = await sb.from('concursos').insert({
+            orgao: orgao,
+            vagas: $('ccVagas').value.trim() || null,
+            escolaridade: $('ccEscolaridade').value.trim() || null,
+            banca: $('ccBanca').value.trim() || null,
+            inscricoes_ate: $('ccPrazo').value.trim() || null,
+            link_edital: link,
+            ordem: parseInt($('ccOrdem').value, 10) || 0,
+            ativo: true
+        });
+
+        $('btnConcurso').disabled = false;
+        if (error) return mostrarMsg(msg, 'Erro ao salvar: ' + error.message, 'erro');
+        mostrarMsg(msg, 'Concurso publicado! Já aparece no site.', 'ok');
+        $('formConcurso').reset();
+        carregarConcursos();
+    });
+
+    async function carregarConcursos() {
+        const lista = $('listaConcursos');
+        const { data, error } = await sb.from('concursos').select('*')
+            .order('ordem', { ascending: true })
+            .order('created_at', { ascending: false });
+        if (error) { lista.innerHTML = '<p class="vazio">Erro ao carregar: ' + error.message + '</p>'; return; }
+        lista.innerHTML = '';
+        if (!data.length) { lista.innerHTML = '<p class="vazio">Nenhum concurso ainda. Publique o primeiro acima!</p>'; return; }
+        data.forEach((c) => lista.appendChild(criarItemConcurso(c)));
+    }
+
+    function criarItemConcurso(c) {
+        const item = document.createElement('div');
+        item.className = 'ad-item';
+        const info = document.createElement('div');
+        info.className = 'ad-info';
+
+        const h3 = document.createElement('h3');
+        h3.textContent = c.orgao;
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + (c.ativo ? 'on' : 'off');
+        badge.textContent = c.ativo ? 'NO AR' : 'PAUSADO';
+        badge.style.marginLeft = '8px';
+        h3.appendChild(badge);
+        info.appendChild(h3);
+
+        const meta = document.createElement('span');
+        meta.className = 'sem-link';
+        meta.textContent = [c.vagas, c.escolaridade, c.banca ? 'Banca: ' + c.banca : null, c.inscricoes_ate ? 'até ' + c.inscricoes_ate : null].filter(Boolean).join(' · ') || 'Sem detalhes';
+        info.appendChild(meta);
+
+        if (c.link_edital) {
+            const a = document.createElement('a');
+            a.href = c.link_edital; a.target = '_blank'; a.rel = 'noopener';
+            a.textContent = c.link_edital;
+            info.appendChild(a);
+        }
+
+        const controles = document.createElement('div');
+        controles.className = 'ad-controls';
+
+        const btnAtivo = document.createElement('button');
+        btnAtivo.className = 'btn outline small';
+        btnAtivo.innerHTML = c.ativo ? '<i class="fa-solid fa-pause"></i> Pausar' : '<i class="fa-solid fa-play"></i> Ativar';
+        btnAtivo.onclick = async () => {
+            btnAtivo.disabled = true;
+            const { error } = await sb.from('concursos').update({ ativo: !c.ativo }).eq('id', c.id);
+            if (error) alert('Erro: ' + error.message);
+            carregarConcursos();
+        };
+        controles.appendChild(btnAtivo);
+
+        const editBox = document.createElement('div');
+        editBox.style.cssText = 'display:none; width:100%; margin-top:10px; padding-top:10px; border-top:1px solid #243247;';
+        function campoEdit(rotulo, campo) {
+            const wrap = document.createElement('div');
+            wrap.style.marginBottom = '8px';
+            const lab = document.createElement('label');
+            lab.textContent = rotulo;
+            lab.style.cssText = 'display:block; font-size:0.78rem; color:#94a3b8; margin-bottom:3px;';
+            campo.style.cssText = 'width:100%; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 10px; color:#f1f5f9; font-size:0.9rem; box-sizing:border-box;';
+            wrap.append(lab, campo);
+            return wrap;
+        }
+        const edOrgao = document.createElement('input'); edOrgao.type = 'text'; edOrgao.value = c.orgao || '';
+        const edVagas = document.createElement('input'); edVagas.type = 'text'; edVagas.value = c.vagas || '';
+        const edEsc = document.createElement('input'); edEsc.type = 'text'; edEsc.value = c.escolaridade || '';
+        const edBanca = document.createElement('input'); edBanca.type = 'text'; edBanca.value = c.banca || '';
+        const edPrazo = document.createElement('input'); edPrazo.type = 'text'; edPrazo.value = c.inscricoes_ate || '';
+        const edLink = document.createElement('input'); edLink.type = 'url'; edLink.value = c.link_edital || '';
+        editBox.append(
+            campoEdit('Órgão / Concurso', edOrgao),
+            campoEdit('Vagas', edVagas),
+            campoEdit('Escolaridade', edEsc),
+            campoEdit('Banca', edBanca),
+            campoEdit('Inscrições até', edPrazo),
+            campoEdit('Link do edital', edLink)
+        );
+        const edBtns = document.createElement('div');
+        edBtns.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
+        const btnSalvarEdit = document.createElement('button');
+        btnSalvarEdit.className = 'btn small';
+        btnSalvarEdit.innerHTML = '<i class="fa-solid fa-check"></i> Salvar alterações';
+        const btnCancelarEdit = document.createElement('button');
+        btnCancelarEdit.className = 'btn outline small';
+        btnCancelarEdit.textContent = 'Cancelar';
+        edBtns.append(btnSalvarEdit, btnCancelarEdit);
+        editBox.appendChild(edBtns);
+
+        const btnEditar = document.createElement('button');
+        btnEditar.className = 'btn outline small';
+        btnEditar.innerHTML = '<i class="fa-solid fa-pen"></i> Editar';
+        btnEditar.onclick = () => { editBox.style.display = editBox.style.display === 'none' ? 'block' : 'none'; };
+        btnCancelarEdit.onclick = () => { editBox.style.display = 'none'; };
+        btnSalvarEdit.onclick = async () => {
+            const orgao = edOrgao.value.trim();
+            const link = edLink.value.trim();
+            if (!orgao) { alert('Digite o órgão / nome do concurso.'); return; }
+            if (link && !/^https?:\/\//i.test(link)) { alert('O link precisa começar com https://'); return; }
+            btnSalvarEdit.disabled = true;
+            const { error } = await sb.from('concursos').update({
+                orgao: orgao,
+                vagas: edVagas.value.trim() || null,
+                escolaridade: edEsc.value.trim() || null,
+                banca: edBanca.value.trim() || null,
+                inscricoes_ate: edPrazo.value.trim() || null,
+                link_edital: link || null
+            }).eq('id', c.id);
+            if (error) { btnSalvarEdit.disabled = false; alert('Erro: ' + error.message); return; }
+            carregarConcursos();
+        };
+        controles.appendChild(btnEditar);
+
+        const lblOrdem = document.createElement('span'); lblOrdem.textContent = 'Ordem:';
+        const inpOrdem = document.createElement('input'); inpOrdem.type = 'number'; inpOrdem.value = c.ordem;
+        const btnOrdem = document.createElement('button');
+        btnOrdem.className = 'btn outline small';
+        btnOrdem.innerHTML = '<i class="fa-solid fa-floppy-disk"></i>';
+        btnOrdem.title = 'Salvar ordem';
+        btnOrdem.onclick = async () => {
+            btnOrdem.disabled = true;
+            const { error } = await sb.from('concursos').update({ ordem: parseInt(inpOrdem.value, 10) || 0 }).eq('id', c.id);
+            if (error) alert('Erro: ' + error.message);
+            carregarConcursos();
+        };
+        controles.append(lblOrdem, inpOrdem, btnOrdem);
+
+        const btnExcluir = document.createElement('button');
+        btnExcluir.className = 'btn danger small';
+        btnExcluir.innerHTML = '<i class="fa-solid fa-trash"></i> Excluir';
+        btnExcluir.onclick = async () => {
+            if (!confirm('Excluir este concurso?')) return;
+            btnExcluir.disabled = true;
+            const { error } = await sb.from('concursos').delete().eq('id', c.id);
+            if (error) alert('Erro: ' + error.message);
+            carregarConcursos();
+        };
+        controles.appendChild(btnExcluir);
+
+        info.appendChild(controles);
+        info.appendChild(editBox);
+        item.appendChild(info);
+        return item;
+    }
+
     // ================= ABAS =================
     document.querySelectorAll('.aba').forEach((b) => {
         b.addEventListener('click', () => {
             document.querySelectorAll('.aba').forEach((x) => x.classList.toggle('ativa', x === b));
-            ['painelAnuncios', 'painelVideos', 'painelProdutos'].forEach((id) => $(id).classList.toggle('hidden', id !== b.dataset.aba));
+            ['painelAnuncios', 'painelVideos', 'painelProdutos', 'painelConcursos'].forEach((id) => $(id).classList.toggle('hidden', id !== b.dataset.aba));
         });
     });
 

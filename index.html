@@ -1161,6 +1161,31 @@
             font-size: 0.75rem;
             color: #64748b;
         }
+        /* ===== Concursos Abertos ===== */
+        .concursos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .concurso-card {
+            display: flex; flex-direction: column; gap: 10px;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            border-radius: 16px;
+            padding: 18px 18px 16px;
+        }
+        .concurso-card .cc-orgao { font-weight: 700; color: #f1f5f9; font-size: 1.02rem; line-height: 1.3; }
+        .concurso-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+        .concurso-badge { font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+        .concurso-badge.banca { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+        .concurso-prazo { font-size: 0.85rem; color: #cbd5e1; }
+        .concurso-prazo b { color: #fca5a5; }
+        .concurso-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+        .cc-btn { display: inline-flex; align-items: center; gap: 7px; font-size: 0.84rem; font-weight: 600; padding: 9px 14px; border-radius: 10px; text-decoration: none; cursor: pointer; border: none; transition: filter .2s; }
+        .cc-btn.edital { background: #38bdf8; color: #0f172a; }
+        .cc-btn.apostila { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+        .cc-btn:hover { filter: brightness(1.08); }
+
     </style>
     <!-- Vercel Web Analytics (estatísticas de visitas - plano gratuito) -->
     <script>
@@ -1246,6 +1271,7 @@
         <!-- Índice das seções (aparece só no computador) -->
         <nav class="side-index">
             <a href="#livros"><span>📚</span> Livros &amp; Apostilas</a>
+            <a href="#concursos" id="linkConcursos" style="display: none;"><span>📝</span> Concursos Abertos</a>
             <a href="#sistemas"><span>📊</span> Sistemas &amp; Utilidades</a>
             <a href="#conteudo"><span>▶️</span> Conteúdo &amp; Jogos</a>
             <a href="#afiliados"><span>🛍️</span> Minhas Lojas Parceiras</a>
@@ -1346,6 +1372,13 @@
             </div>
         </div>
 
+        </section>
+
+        <!-- Seção: Concursos Abertos (curadoria própria da Fran, com link ao edital oficial) -->
+        <section class="sec sec-concursos" id="concursos" style="display: none;">
+            <div class="section-title">Concursos Abertos</div>
+            <p style="color:#94a3b8; font-size:0.85rem; margin:-6px 0 16px;">Concursos selecionados por mim, com link direto pro edital oficial. 📘 Vai prestar? Faço <strong>apostila e quiz personalizados</strong> pra sua banca!</p>
+            <div class="concursos-grid" id="concursosGrid"></div>
         </section>
 
         <!-- ===== Ideia 1: seções em faixas de largura total ===== -->
@@ -2253,9 +2286,82 @@
             carregarProdutos();
         })();
 
+        // ===== CONCURSOS ABERTOS (curadoria própria) =====
+        (function () {
+            const secao = document.getElementById('concursos');
+            const grid = document.getElementById('concursosGrid');
+            const link = document.getElementById('linkConcursos');
+            if (!secao || !grid) return;
+
+            function card(c) {
+                const el = document.createElement('div');
+                el.className = 'concurso-card';
+
+                const org = document.createElement('div');
+                org.className = 'cc-orgao';
+                org.textContent = c.orgao;
+                el.appendChild(org);
+
+                if (c.vagas || c.escolaridade || c.banca) {
+                    const badges = document.createElement('div');
+                    badges.className = 'concurso-badges';
+                    if (c.vagas) { const b = document.createElement('span'); b.className = 'concurso-badge'; b.textContent = c.vagas; badges.appendChild(b); }
+                    if (c.escolaridade) { const b = document.createElement('span'); b.className = 'concurso-badge'; b.textContent = c.escolaridade; badges.appendChild(b); }
+                    if (c.banca) { const b = document.createElement('span'); b.className = 'concurso-badge banca'; b.textContent = 'Banca: ' + c.banca; badges.appendChild(b); }
+                    el.appendChild(badges);
+                }
+
+                if (c.inscricoes_ate) {
+                    const p = document.createElement('div');
+                    p.className = 'concurso-prazo';
+                    p.innerHTML = 'Inscrições at\u00e9 <b></b>';
+                    p.querySelector('b').textContent = c.inscricoes_ate;
+                    el.appendChild(p);
+                }
+
+                const btns = document.createElement('div');
+                btns.className = 'concurso-btns';
+                if (c.link_edital) {
+                    const a = document.createElement('a');
+                    a.className = 'cc-btn edital';
+                    a.href = c.link_edital; a.target = '_blank'; a.rel = 'noopener';
+                    a.innerHTML = '<i class="fa-solid fa-file-lines"></i> Ver edital';
+                    btns.appendChild(a);
+                }
+                const ap = document.createElement('button');
+                ap.type = 'button';
+                ap.className = 'cc-btn apostila';
+                ap.innerHTML = '<i class="fa-solid fa-book"></i> Quero a apostila';
+                ap.addEventListener('click', function () { if (typeof abrirApostila === 'function') abrirApostila(); });
+                btns.appendChild(ap);
+                el.appendChild(btns);
+                return el;
+            }
+
+            async function carregarConcursos() {
+                try {
+                    if (typeof supabase === 'undefined' || SUPABASE_URL.startsWith('COLE_AQUI')) return;
+                    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    const { data, error } = await sb
+                        .from('concursos')
+                        .select('orgao, vagas, escolaridade, banca, inscricoes_ate, link_edital')
+                        .eq('ativo', true)
+                        .order('ordem', { ascending: true })
+                        .order('created_at', { ascending: false });
+                    if (error) { console.error('Concursos:', error.message); return; }
+                    if (!data || !data.length) return;
+                    grid.innerHTML = '';
+                    data.forEach((c) => grid.appendChild(card(c)));
+                    secao.style.display = '';
+                    if (link) link.style.display = '';
+                } catch (e) { console.error('Concursos:', e); }
+            }
+            carregarConcursos();
+        })();
+
         // ===== CELULAR: menu que mostra só a categoria escolhida =====
         (function () {
-            const IDS = ['livros', 'sistemas', 'conteudo', 'afiliados', 'vitrine', 'servicos', 'videos'];
+            const IDS = ['livros', 'concursos', 'sistemas', 'conteudo', 'afiliados', 'vitrine', 'servicos', 'videos'];
             const mq = window.matchMedia('(max-width: 999px)');
             const menuLinks = Array.prototype.filter.call(
                 document.querySelectorAll('.side-index a'),
