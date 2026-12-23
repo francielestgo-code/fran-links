@@ -281,6 +281,13 @@
             <div class="box">
                 <h2>Novo produto na vitrine</h2>
                 <form id="formProduto">
+                    <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:10px; padding:12px; margin-bottom:16px;">
+                        <label for="prodQuick" style="color:#38bdf8; font-weight:700;"><i class="fa-solid fa-wand-magic-sparkles"></i> Preenchimento rápido</label>
+                        <p class="hint" style="margin:4px 0 8px;">Cole aqui o bloco pronto que a Fran recebe e clique em "Preencher". Depois é só escolher a foto e publicar.</p>
+                        <textarea id="prodQuick" rows="6" style="width:100%; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:10px; color:#f1f5f9; font-size:0.85rem; box-sizing:border-box; font-family:inherit;" placeholder="Nome: ...&#10;Loja: Shopee&#10;Preco de: ...&#10;Preco: ...&#10;Parcelas: ...&#10;Link: ..."></textarea>
+                        <button type="button" class="btn outline small" id="btnPreencherProd" style="margin-top:8px;"><i class="fa-solid fa-bolt"></i> Preencher campos</button>
+                    </div>
+
                     <label for="prodArquivo">Foto do produto *</label>
                     <input type="file" id="prodArquivo" accept="image/png, image/jpeg, image/webp, image/gif" required>
                     <p class="hint">Print ou foto do produto (fundo branco fica ótimo). PNG, JPG, WEBP ou GIF até 5 MB.</p>
@@ -674,6 +681,30 @@
     });
 
     // Publicar produto
+    // Preenchimento rápido da vitrine: cola um bloco e preenche os campos
+    $('btnPreencherProd').addEventListener('click', () => {
+        const txt = $('prodQuick').value;
+        if (!txt.trim()) { mostrarMsg($('msgProduto'), 'Cole o bloco de dados antes de preencher.', 'erro'); return; }
+        const map = {};
+        txt.split(/\r?\n/).forEach((line) => {
+            const i = line.indexOf(':');
+            if (i < 0) return;
+            const k = line.slice(0, i).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+            map[k] = line.slice(i + 1).trim();
+        });
+        if (map.nome !== undefined) $('prodNome').value = map.nome;
+        if (map.loja !== undefined) {
+            const sel = $('prodLoja');
+            const opt = Array.prototype.find.call(sel.options, (o) => o.value.toLowerCase() === map.loja.toLowerCase());
+            if (opt) sel.value = opt.value;
+        }
+        if (map.precode !== undefined) $('prodPrecoDe').value = map.precode;
+        if (map.preco !== undefined) $('prodPreco').value = map.preco;
+        if (map.parcelas !== undefined) $('prodParcelas').value = map.parcelas;
+        if (map.link !== undefined) $('prodLink').value = map.link;
+        mostrarMsg($('msgProduto'), 'Campos preenchidos! Agora escolha a foto e clique em Publicar.', 'ok');
+    });
+
     $('formProduto').addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = $('msgProduto');
