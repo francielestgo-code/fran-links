@@ -1188,6 +1188,7 @@
         .cc-btn { display: inline-flex; align-items: center; gap: 7px; font-size: 0.84rem; font-weight: 600; padding: 9px 14px; border-radius: 10px; text-decoration: none; cursor: pointer; border: none; transition: filter .2s; }
         .cc-btn.edital { background: #38bdf8; color: #0f172a; }
         .cc-btn.apostila { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+        .cc-btn.publicacoes { background: transparent; color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.4); }
         .cc-btn:hover { filter: brightness(1.08); }
 
     </style>
@@ -2355,6 +2356,13 @@
                     a.innerHTML = '<i class="fa-solid fa-file-lines"></i> Ver edital';
                     btns.appendChild(a);
                 }
+                if (c.link_publicacoes) {
+                    const pub = document.createElement('a');
+                    pub.className = 'cc-btn publicacoes';
+                    pub.href = c.link_publicacoes; pub.target = '_blank'; pub.rel = 'noopener';
+                    pub.innerHTML = '<i class="fa-solid fa-newspaper"></i> Publicações';
+                    btns.appendChild(pub);
+                }
                 const ap = document.createElement('button');
                 ap.type = 'button';
                 ap.className = 'cc-btn apostila';
@@ -2371,7 +2379,7 @@
                     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
                     const { data, error } = await sb
                         .from('concursos')
-                        .select('orgao, vagas, escolaridade, banca, inscricoes_ate, link_edital')
+                        .select('orgao, vagas, escolaridade, banca, inscricoes_ate, link_edital, link_publicacoes')
                         .eq('ativo', true)
                         .order('ordem', { ascending: true })
                         .order('created_at', { ascending: false });
