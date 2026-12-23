@@ -991,7 +991,8 @@
 
         const meta = document.createElement('span');
         meta.className = 'sem-link';
-        meta.textContent = [c.vagas, c.escolaridade, c.banca ? 'Banca: ' + c.banca : null, c.inscricoes_ate ? 'até ' + c.inscricoes_ate : null].filter(Boolean).join(' · ') || 'Sem detalhes';
+        const _st = (function (t) { if (!t) return null; const m = String(t).match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (!m) return null; let d = +m[1], mo = +m[2], y = +m[3]; if (y < 100) y += 2000; const p = new Date(y, mo - 1, d, 23, 59, 59); if (isNaN(p.getTime())) return null; return Date.now() <= p.getTime() ? 'Inscrições abertas' : 'Inscrições encerradas'; })(c.inscricoes_ate);
+        meta.textContent = [_st, c.vagas, c.escolaridade, c.banca ? 'Banca: ' + c.banca : null, c.inscricoes_ate ? 'até ' + c.inscricoes_ate : null].filter(Boolean).join(' · ') || 'Sem detalhes';
         info.appendChild(meta);
 
         if (c.link_edital) {
